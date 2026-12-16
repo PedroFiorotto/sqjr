@@ -16,13 +16,31 @@ D.forEach(d=>{const n=norm(d.nome+" "+d.cls+" "+d.modelo);d.tec=T.filter(t=>t[1]
 const tecs=[...T.map(t=>t[0]),"Outras técnicas"];
 function chips(){$("chips").innerHTML=["Todas",...tecs].map(l=>`<button class="chip ${(l==="Todas"?"":l)===loc?"on":""}" data-l="${l==="Todas"?"":l}">${l}</button>`).join("")}
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-function render(){
+// PAGINAÇÃO: 100 resultados por página
+const POR_PAG=100;
+const fmtN=n=>n.toLocaleString("pt-BR");
+function pager(id,total,atual,ir){
+  const el=$(id),P=Math.ceil(total/POR_PAG);
+  if(P<=1){el.innerHTML="";return}
+  const ns=[...new Set([1,atual-1,atual,atual+1,P])].filter(n=>n>=1&&n<=P).sort((a,b)=>a-b);
+  let h=`<button data-p="${atual-1}" ${atual===1?"disabled":""}>‹ Anterior</button>`,ant=0;
+  for(const n of ns){if(n-ant>1)h+=`<span>…</span>`;h+=`<button data-p="${n}" class="${n===atual?"on":""}">${n}</button>`;ant=n}
+  h+=`<button data-p="${atual+1}" ${atual===P?"disabled":""}>Próxima ›</button>`;
+  el.innerHTML=h;
+  el.onclick=e=>{const p=+e.target.dataset.p;if(p&&!e.target.disabled&&p!==atual)ir(p)};
+}
+const faixa=(t,p)=>t>POR_PAG?` · mostrando ${fmtN((p-1)*POR_PAG+1)}–${fmtN(Math.min(p*POR_PAG,t))}`:"";
+let pg=1,rpg=1;
+function render(manter){
+if(!manter)pg=1;
 const t=norm($("q").value).split(/\s+/).filter(Boolean);
 const r=D.filter(d=>(!loc||d.tec.includes(loc))&&t.every(x=>d.k.includes(x)));
-$("count").textContent=r.length+(r.length===1?" equipamento encontrado":" equipamentos encontrados");
-$("grid").innerHTML=r.length?r.map(d=>`<article class="card"><h2>${esc(d.nome)}</h2><div class="m">${esc(d.marca)} · ${esc(d.modelo)}</div><div class="tags"><span class="tag y">${esc(d.cls)}</span><span class="tag" style="background:var(--c);color:var(--b)">${esc(d.tec[0])}</span><span class="tag">${esc(d.local)}</span></div><div class="row"><b>Responsável:</b> ${esc(d.resp)}</div><div class="row"><b>Patrimônio:</b> ${esc(d.pat)}</div><div class="price">${esc(d.valor)}</div></article>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum equipamento encontrado. Tente outro termo.</div>';
+pg=Math.min(pg,Math.max(1,Math.ceil(r.length/POR_PAG)));const vis=r.slice((pg-1)*POR_PAG,pg*POR_PAG);
+$("count").textContent=fmtN(r.length)+(r.length===1?" equipamento encontrado":" equipamentos encontrados")+faixa(r.length,pg);
+$("grid").innerHTML=r.length?vis.map(d=>`<article class="card"><h2>${esc(d.nome)}</h2><div class="m">${esc(d.marca)} · ${esc(d.modelo)}</div><div class="tags"><span class="tag y">${esc(d.cls)}</span><span class="tag" style="background:var(--c);color:var(--b)">${esc(d.tec[0])}</span><span class="tag">${esc(d.local)}</span></div><div class="row"><b>Responsável:</b> ${esc(d.resp)}</div><div class="row"><b>Patrimônio:</b> ${esc(d.pat)}</div><div class="price">${esc(d.valor)}</div></article>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum equipamento encontrado. Tente outro termo.</div>';
+pager("pager",r.length,pg,p=>{pg=p;render(true);$("count").scrollIntoView({behavior:"smooth"})});
 }
-$("q").addEventListener("input",render);
+$("q").addEventListener("input",()=>render());
 $("clr").onclick=()=>{$("q").value="";loc="";chips();render();$("q").focus()};
 $("chips").onclick=e=>{if(e.target.dataset.l!==undefined){loc=e.target.dataset.l;chips();render()}};
 chips();render();
@@ -52,17 +70,20 @@ function hill(f){
 const info=o=>o.includes(OWN)?"Pertence à SQJr.":"Docente: "+o.join(", ")+" · Laboratório: "+o.map(x=>LAB[x]).join(", ");
 const RE=REAGENTES.map(a=>({nome:a[0],vars:a[1],docs:a[2].join(", "),info:info(a[2]),labs:a[2].map(x=>LAB[x]).join(", "),f:a[3],pc:hill(a[3]),note:a[4]||"",k:norm(info(a[2])+" "+a[0]+" "+a[1].map(v=>v[0]).join(" ")+" "+a[2].join(" ")+" "+a[2].map(x=>LAB[x]).join(" ")+" "+a[3]+" "+(a[4]||""))}));
 const sub=f=>esc(f).replace(/([A-Za-z)\]])(\d+)/g,"$1<sub>$2</sub>");
-function rrender(){
+function rrender(manter){
+if(!manter)rpg=1;
 const t=norm($("rq").value).split(/\s+/).filter(Boolean);
 const r=RE.filter(d=>(!rlab||d.labs.includes(rlab))&&t.every(x=>d.k.includes(x)));
-$("rcount").textContent=r.length+(r.length===1?" reagente encontrado":" reagentes encontrados");
-$("rgrid").innerHTML=r.length?r.map(d=>{const v=d.vars.filter(x=>x[0]||x[1]>1||d.vars.length>1);return`<article class="rw"><div class="rn"><b>${esc(d.nome)}${d.f?`<span class="fm">${sub(d.f)}</span>`:""}${d.note?`<span class="fm nt"><em>${esc(d.note)}</em></span>`:""}</b><small>${esc(d.info)}</small>${d.pc?`<a class="pc" href="https://pubchem.ncbi.nlm.nih.gov/#query=${d.pc}" target="_blank" rel="noopener">PubChem ↗</a>`:""}</div><div class="rv">${v.map(x=>`<span class="spec">${esc(x[0]||"—")}${x[1]>1?` <i>×${x[1]}</i>`:""}</span>`).join("")}</div></article>`}).join(""):'<div class="empty">Nenhum reagente encontrado. Tente outro termo.</div>';
+rpg=Math.min(rpg,Math.max(1,Math.ceil(r.length/POR_PAG)));const vis=r.slice((rpg-1)*POR_PAG,rpg*POR_PAG);
+$("rcount").textContent=fmtN(r.length)+(r.length===1?" reagente encontrado":" reagentes encontrados")+faixa(r.length,rpg);
+$("rgrid").innerHTML=r.length?vis.map(d=>{const v=d.vars.filter(x=>x[0]||x[1]>1||d.vars.length>1);return`<article class="rw"><div class="rn"><b>${esc(d.nome)}${d.f?`<span class="fm">${sub(d.f)}</span>`:""}${d.note?`<span class="fm nt"><em>${esc(d.note)}</em></span>`:""}</b><small>${esc(d.info)}</small>${d.pc?`<a class="pc" href="https://pubchem.ncbi.nlm.nih.gov/#query=${d.pc}" target="_blank" rel="noopener">PubChem ↗</a>`:""}</div><div class="rv">${v.map(x=>`<span class="spec">${esc(x[0]||"—")}${x[1]>1?` <i>×${x[1]}</i>`:""}</span>`).join("")}</div></article>`}).join(""):'<div class="empty">Nenhum reagente encontrado. Tente outro termo.</div>';
+pager("rpager",r.length,rpg,p=>{rpg=p;rrender(true);$("rcount").scrollIntoView({behavior:"smooth"})});
 }
 let rlab="";
 const LABS=[...new Set(RE.flatMap(d=>d.labs.split(", ")))].sort();
 function rchips(){$("rchips").innerHTML=["Todos",...LABS].map(l=>`<button class="chip ${(l==="Todos"?"":l)===rlab?"on":""}" data-l="${l==="Todos"?"":l}">${l==="Todos"?"Todos os laboratórios":l}</button>`).join("")}
 $("rchips").onclick=e=>{if(e.target.dataset.l!==undefined){rlab=e.target.dataset.l;rchips();rrender()}};
-$("rq").addEventListener("input",rrender);
+$("rq").addEventListener("input",()=>rrender());
 $("rclr").onclick=()=>{$("rq").value="";rlab="";rchips();rrender();$("rq").focus()};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
 document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
