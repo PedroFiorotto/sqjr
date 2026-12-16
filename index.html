@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>Base de dados | Soluções Químicas Jr.</title>
+<meta property="og:title" content="Base de dados | Soluções Químicas Jr.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+<img src="logo.png" alt="Soluções Químicas Jr." onerror="if(!this.dataset.t){this.dataset.t=1;this.src='https://squimicasjr.weebly.com/uploads/4/2/3/3/42337397/logo-branco-sem-fundo-vertical_2.png'}else{this.style.display='none';this.nextElementSibling.style.display='block'}">
+<div class="wm">Soluções Químicas Jr.</div>
+<h1>PESQUISA DE <span id="ttl">EQUIPAMENTOS</span></h1>
+<div class="tabs"><button class="tab on" data-t="eq">Equipamentos</button><button class="tab" data-t="re">Reagentes</button></div>
+</header>
+<main class="wrap">
+<section id="eq">
+<div class="search"><input id="q" type="search" placeholder="Busque por nome, marca, modelo, técnica, local ou responsável…" autocomplete="off"><button id="clr">Limpar</button></div>
+<div class="chips" id="chips"></div>
+<div id="count"></div>
+<div class="grid" id="grid"></div>
+</section>
+<section id="re" hidden>
+<div class="search"><input id="rq" type="search" placeholder="Busque um reagente pelo nome…" autocomplete="off"><button id="rclr">Limpar</button></div>
+<div class="chips" id="rchips"></div>
+<div id="rcount" style="font-size:14px;margin:8px 0 14px;font-weight:600"></div>
+<div class="rl" id="rgrid"></div>
+</section>
+</main>
+<footer>Soluções Químicas Jr. · Base de equipamentos e serviços<p class="aviso">Aviso: a lista de reagentes foi disponibilizada e autorizada pelos docentes responsáveis por cada laboratório.</p></footer>
+<script src="equipamentos.js"></script>
+<script src="reagentes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
