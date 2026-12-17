@@ -8,7 +8,7 @@
 const LAB={
   "Marcelo Firmino de Oliveira": "GEEQFor",
   "Juliana Cancino Bernardi": "LBioNano",
-  "Luiz Alberto Beraldo de Moraes": "LabMets",
+  "Luiz Alberto Beraldo de Moraes": "LabEMass",
   "Grégoire Jean-François Demets": "LMIM",
   "Soluções Químicas Jr.": "Soluções Químicas Jr."
 };
