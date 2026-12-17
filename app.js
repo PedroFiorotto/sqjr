@@ -68,12 +68,22 @@ function hill(f){
   return o.map(e=>e+(tot[e]>1?tot[e]:"")).join("");
 }
 const info=o=>o.includes(OWN)?"Pertence à SQJr.":"Docente: "+o.join(", ")+" · Laboratório: "+o.map(x=>LAB[x]).join(", ");
-const RE=REAGENTES.map(a=>({nome:a[0],vars:a[1],docs:a[2].join(", "),info:info(a[2]),labs:a[2].map(x=>LAB[x]).join(", "),f:a[3],pc:hill(a[3]),note:a[4]||"",k:norm(info(a[2])+" "+a[0]+" "+a[1].map(v=>v[0]).join(" ")+" "+a[2].join(" ")+" "+a[2].map(x=>LAB[x]).join(" ")+" "+a[3]+" "+(a[4]||""))}));
+// Fórmulas aceitas na busca exata: a fórmula como escrita, a de Hill e cada parte de um hidrato ou sal duplo
+function formulas(f){
+  if(!f)return[];
+  const out=new Set([norm(f)]);const h=hill(f);if(h)out.add(norm(h));
+  for(const p of f.split("·")){const q=p.replace(/^\d+/,"");if(!q)continue;out.add(norm(q));const hq=hill(q);if(hq)out.add(norm(hq))}
+  return[...out];
+}
+const RE=REAGENTES.map(a=>({nome:a[0],vars:a[1],docs:a[2].join(", "),info:info(a[2]),labs:a[2].map(x=>LAB[x]).join(", "),f:a[3],pc:hill(a[3]),note:a[4]||"",k:norm(info(a[2])+" "+a[0]+" "+a[1].map(v=>v[0]).join(" ")+" "+a[2].join(" ")+" "+a[2].map(x=>LAB[x]).join(" ")+" "+a[3]+" "+(a[4]||"")+" "+(a[5]||[]).join(" ")+" "+(hill(a[3])||"")),fk:formulas(a[3])}));
+const TODAS_FORMULAS=new Set(RE.flatMap(d=>d.fk));
+const ehFormula=x=>/^[a-z0-9()\[\]·]+$/.test(x)&&/\d/.test(x)&&/[a-z]/.test(x);
+const bate=(d,x)=>ehFormula(x)&&TODAS_FORMULAS.has(x)?d.fk.includes(x):d.k.includes(x);
 const sub=f=>esc(f).replace(/([A-Za-z)\]])(\d+)/g,"$1<sub>$2</sub>");
 function rrender(manter){
 if(!manter)rpg=1;
 const t=norm($("rq").value).split(/\s+/).filter(Boolean);
-const r=RE.filter(d=>(!rlab||d.labs.includes(rlab))&&t.every(x=>d.k.includes(x)));
+const r=RE.filter(d=>(!rlab||d.labs.includes(rlab))&&t.every(x=>bate(d,x)));
 rpg=Math.min(rpg,Math.max(1,Math.ceil(r.length/POR_PAG)));const vis=r.slice((rpg-1)*POR_PAG,rpg*POR_PAG);
 $("rcount").textContent=fmtN(r.length)+(r.length===1?" reagente encontrado":" reagentes encontrados")+faixa(r.length,rpg);
 $("rgrid").innerHTML=r.length?vis.map(d=>{const v=d.vars.filter(x=>x[0]||x[1]>1||d.vars.length>1);return`<article class="rw"><div class="rn"><b>${esc(d.nome)}${d.f?`<span class="fm">${sub(d.f)}</span>`:""}${d.note?`<span class="fm nt"><em>${esc(d.note)}</em></span>`:""}</b><small>${esc(d.info)}</small>${d.pc?`<a class="pc" href="https://pubchem.ncbi.nlm.nih.gov/#query=${d.pc}" target="_blank" rel="noopener">PubChem ↗</a>`:""}</div><div class="rv">${v.map(x=>`<span class="spec">${esc(x[0]||"—")}${x[1]>1?` <i>×${x[1]}</i>`:""}</span>`).join("")}</div></article>`}).join(""):'<div class="empty">Nenhum reagente encontrado. Tente outro termo.</div>';
